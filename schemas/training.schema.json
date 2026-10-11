@@ -1,0 +1,2 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"array","items":{"type":"object","required":["id","title","label","fen","prompt","answers","explanation","sourceType"],"properties":{"id":{"type":"string"},"title":{"type":"string"},"label":{"type":"string"},"fen":{"type":"string"},"prompt":{"type":"string"},"answers":{"type":"array","minItems":2},"explanation":{"type":"string"},"sourceType":{"enum":["illustrative-training-position","verified-game-position"]}},"additionalProperties":false}}
+

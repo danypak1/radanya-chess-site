@@ -1,0 +1,17 @@
+[
+  {
+    "id": "threat-scan-001",
+    "title": "What changed?",
+    "label": "Training position · White to move",
+    "fen": "5rk1/5ppp/3b4/8/7q/6P1/5P1P/3Q1RK1 w - - 0 1",
+    "prompt": "Black's queen has just arrived on h4. What must White notice before searching for a move?",
+    "answers": [
+      {"id": "mate", "text": "The threat of Qxh2#", "correct": true},
+      {"id": "rook", "text": "An attack on the rook on f1", "correct": false},
+      {"id": "bishop", "text": "The bishop wants to retreat", "correct": false}
+    ],
+    "explanation": "The queen and bishop now converge on h2. The first job is not to find an attractive move for White — it is to answer the immediate mating threat.",
+    "sourceType": "illustrative-training-position"
+  }
+]
+
