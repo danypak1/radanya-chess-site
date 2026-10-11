@@ -3,6 +3,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
@@ -71,11 +72,14 @@ for path in DIST.rglob("*") if DIST.exists() else []:
         if re.search(r"TODO|REPLACE_ME|YOUR_[A-Z_]", text): fail(f"placeholder in {path.relative_to(DIST)}")
         if path.suffix == ".html":
             if '<link rel="canonical"' not in text: fail(f"canonical missing: {path.relative_to(DIST)}")
-            for asset in re.findall(r'(?:src|href)="(/assets/(?:styles\.css|app\.js))([^"]*)"', text):
+            for asset in re.findall(r'(?:src|href)="/?(assets/(?:styles\.css|app\.js))([^"]*)"', text):
                 if "?v=" not in asset[1]: fail(f"cache version missing in {path.relative_to(DIST)}")
-            for link in re.findall(r'(?:src|href)="(/[^"]*)"', text):
-                clean = link.split("?",1)[0]
-                target = DIST / clean.lstrip("/") if clean.startswith("/assets/") else (DIST / clean.lstrip("/") / "index.html" if clean.endswith("/") else None)
+            for link in re.findall(r'(?:src|href)="([^"]*)"', text):
+                parsed = urlparse(link)
+                if parsed.scheme or parsed.netloc or link.startswith(("#", "mailto:")):
+                    continue
+                clean = parsed.path.lstrip("/")
+                target = DIST / clean if clean.startswith("assets/") else (DIST / clean / "index.html" if clean else DIST / "index.html") if clean.endswith("/") else None
                 if target and not target.exists(): fail(f"broken local link {clean} in {path.relative_to(DIST)}")
 
 if errors:
