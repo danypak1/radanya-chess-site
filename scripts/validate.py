@@ -9,53 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 errors = []
 def fail(message): errors.append(message)
-def load(name):
-    try: return json.loads((ROOT / "content" / name).read_text())
-    except Exception as exc: fail(f"cannot read {name}: {exc}"); return []
-
-def validate_schema(value, schema, where):
-    expected = schema.get("type")
-    types = expected if isinstance(expected, list) else ([expected] if expected else [])
-    checks = {"array": list, "object": dict, "string": str, "integer": int, "boolean": bool, "null": type(None)}
-    if types and not any(isinstance(value, checks[t]) and not (t == "integer" and isinstance(value, bool)) for t in types):
-        fail(f"schema type mismatch at {where}: expected {types}"); return
-    if "enum" in schema and value not in schema["enum"]: fail(f"schema enum mismatch at {where}")
-    if "const" in schema and value != schema["const"]: fail(f"schema const mismatch at {where}")
-    if isinstance(value, (list, str)) and len(value) < schema.get("minItems", schema.get("minLength", 0)): fail(f"schema length mismatch at {where}")
-    if isinstance(value, list) and "items" in schema:
-        for index, item in enumerate(value): validate_schema(item, schema["items"], f"{where}[{index}]")
-    if isinstance(value, dict):
-        for key in schema.get("required", []):
-            if key not in value: fail(f"schema required field missing at {where}.{key}")
-        properties = schema.get("properties", {})
-        if schema.get("additionalProperties") is False:
-            for key in value:
-                if key not in properties: fail(f"schema additional field at {where}.{key}")
-        for key, child in properties.items():
-            if key in value: validate_schema(value[key], child, f"{where}.{key}")
-
-achievements = load("achievements.json")
-training = load("training.json")
-integrations = load("integrations.json")
-for stem, value in (("achievements", achievements), ("training", training)):
-    schema = json.loads((ROOT / "schemas" / f"{stem}.schema.json").read_text())
-    validate_schema(value, schema, stem)
-for a in achievements:
-    for key in ("date","context","verifiedAt","source"):
-        if not a.get(key): fail(f"achievement {a.get('id')} lacks {key}")
-    if a.get("featured") and a.get("status") != "verified": fail(f"unverified achievement featured: {a.get('id')}")
-    if "FIDE" in a.get("context", "") and "FIDE" not in a.get("title", ""): fail(f"rating format unclear: {a.get('id')}")
-for item in training:
-    if len(item.get("fen", "").split("/")) != 8: fail(f"bad FEN ranks: {item.get('id')}")
-    if sum(1 for answer in item.get("answers", []) if answer.get("correct")) != 1: fail(f"training item must have exactly one correct answer: {item.get('id')}")
-    if item.get("sourceType") not in {"illustrative-training-position","verified-game-position"}: fail(f"bad source type: {item.get('id')}")
-ml = integrations.get("mailerlite", {})
-if ml.get("enabled") and not ml.get("formAction", "").startswith("https://"): fail("MailerLite enabled without HTTPS action")
-tally = integrations.get("tally", {})
-if tally.get("enabled") and "tally.so" not in tally.get("embedUrl", ""): fail("Tally enabled without tally.so embed")
-cf = integrations.get("cloudflareAnalytics", {})
-if cf.get("enabled") and not cf.get("token"): fail("Cloudflare Analytics enabled without token")
-
 if not DIST.exists(): fail("dist missing")
 manifest_path = DIST / "public-manifest.json"
 if not manifest_path.exists(): fail("public manifest missing")

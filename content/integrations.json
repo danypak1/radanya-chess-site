@@ -1,6 +1,0 @@
-{
-  "mailerlite": {"enabled": false, "formAction": "", "group": "radchess"},
-  "tally": {"enabled": false, "embedUrl": ""},
-  "cloudflareAnalytics": {"enabled": false, "token": ""}
-}
-
